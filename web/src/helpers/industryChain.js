@@ -13,9 +13,9 @@ export const arr=v=>Array.isArray(v)?v:[]
 export const fmtN=v=>v==null||v===''||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('zh-CN')
 export const clip=(v,n=30)=>{const s=String(v??'');return s.length>n?s.slice(0,n-1)+'…':s}
 
-// 企业配色（与原展示页同序，按 dashboard 色调略压饱和度）
-export const companyColors=['#86507f','#3f8a80','#c0753f','#6f68a6','#a8506b','#9c8a3c','#4d679d']
-export const categoryColors=['#86507f','#5f7ea4','#ad7d55','#5b8c88','#9a4d69','#7a70a2','#9b778c']
+// 企业配色（与原展示页同序，沿用原版 HTML 配色）
+export const companyColors=['#88558f','#4c9189','#c47b45','#8174ad','#ae5976','#aa9244','#5366a5']
+export const categoryColors=['#88618b','#6b82a4','#b1825d','#638e8c','#9c526f','#8177a5','#a47d93']
 
 /* ---------- 证据全景与产品代际 ---------- */
 const atlasState=shallowRef(null)
@@ -99,14 +99,20 @@ export const reporterOf=(row,fallback)=>row.reportingEntity||fallback||''
 // 展示指标 + 年度指标合并去重（同一观测优先保留展示指标）
 export function metricRows(company,pack){
  if(!pack)return []
- const pub=arr(pack.indicators).map(r=>({...r,name:r.name||r.metric||'经济指标'}))
- const rev=arr(pack.revenueSeries).filter(r=>hasValue(r.value)).map(r=>({...r,id:r.id||`${company.id}|${r.year}|REV`,name:r.metric||'营业收入',metricId:'REV',period:r.period||String(r.year),isRevenue:true}))
- const annual=arr(pack.annual).map(r=>({...r,name:r.name||r.metricLabel||{revenue:'营业收入',employees:'员工总数',rd_employees:'研发人员数'}[r.metric]||r.metric}))
+ const combined=new Map()
+ const key=r=>r.id||r.observationKey||JSON.stringify([r.name||r.metric,r.year,r.period,r.reportingEntity,r.scope,r.unit,r.currency,r.value,r.displayValue,r.comparator])
+ arr(pack.indicators).filter(hasObservation).forEach(r=>{const row={...r,id:key(r),name:r.name||r.metric||'经济指标',isRevenue:r.isRevenue===true};combined.set(row.id,row)})
+ arr(pack.revenueSeries).filter(r=>hasValue(r.value)).forEach(r=>{
+  const row={...r,id:r.id||r.observationKey||`${company.id}|${r.year}|REV`,name:r.metric||'营业收入',metricId:r.metricId||'REV',category:r.category||'收入、成本与利润',period:r.period||`${r.year} 年`,isRevenue:true,isAnnualRevenue:true,displayEligible:true}
+  const existing=combined.get(row.id);combined.set(row.id,existing?{...existing,...row,sources:[...sourcesOf(existing),...sourcesOf(row)]}:row)
+ })
+ const published=[...combined.values()].sort((a,b)=>Number(b.id===(pack.preferredIndicatorId||pack.preferred))-Number(a.id===(pack.preferredIndicatorId||pack.preferred))||Number(!a.isAnnualRevenue)-Number(!b.isAnnualRevenue)||(a.isAnnualRevenue&&b.isAnnualRevenue?Number(b.year||0)-Number(a.year||0):0))
+ const annual=arr(pack.annual).map(r=>({...r,name:r.name||r.metricLabel||r.metric_label||{revenue:'营业收入',employees:'员工总数',rd_employees:'研发人员数'}[r.metric]||r.metric,isRevenue:r.metricId==='revenue'||r.metric==='revenue'||r.isRevenue===true}))
  const metricKey=r=>{const raw=String(r.metricId||r.metric||r.standardName||r.name||'').trim().toLowerCase();return {rev:'revenue','营业收入':'revenue','员工总数':'employees','研发人员数':'rd_employees'}[raw]||raw}
- const periodKey=r=>{const raw=String(r.period||r.year||'').replace(/\s+/g,'').toLowerCase();const y=raw.match(/^(20\d{2})(?:年|年度|全年)?$/);return y?y[1]:raw.replace(/^(20\d{2})年?上半年$/,'$1h1').replace(/^(20\d{2})年?下半年$/,'$1h2')}
- const scopeKey=r=>{const raw=String(r.scopeClass||r.scope||'').trim().toLowerCase();return {consolidated:'target_consolidated','合并口径':'target_consolidated',standalone:'target_standalone','单体口径':'target_standalone'}[raw]||raw}
+ const periodKey=r=>{const raw=String(r.period||r.year||'').replace(/\s+/g,'').toLowerCase();const y=raw.match(/^(20\d{2})(?:年|年度|全年|年全年)?$/);return y?y[1]:raw.replace(/^(20\d{2})年?上半年$/,'$1h1').replace(/^(20\d{2})年?下半年$/,'$1h2')}
+ const scopeKey=r=>{const raw=String(r.scopeClass||r.scopeOriginal||r.scope||r.reportingScope||'').trim().toLowerCase();return {consolidated:'target_consolidated','合并口径':'target_consolidated',standalone:'target_standalone','单体口径':'target_standalone'}[raw]||raw}
  const ids=new Set(),sem=new Set()
- return [...pub,...rev,...annual].filter(hasObservation).filter(r=>{
+ return [...published,...annual].filter(hasObservation).filter(r=>{
   const p=periodKey(r),rep=reporterOf(r,company.name).trim(),id=r.observationKey||r.id
   const stable=id?JSON.stringify([id,p,rep]):null,semantic=JSON.stringify([metricKey(r),p,rep,scopeKey(r)])
   if(stable&&ids.has(stable)||sem.has(semantic))return false

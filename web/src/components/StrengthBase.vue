@@ -33,7 +33,7 @@ function off(){active.value='';hide()}
     <div v-if="!S.metrics" class="rs-empty">关系指标尚未生成，请在服务器运行 build_ai_chain.py 更新研究团队数据。</div>
     <template v-else>
     <div class="sb-legend"><span><i class="all"></i>全库</span><span><i class="ai"></i>人工智能领域 · 本页研究对象</span></div>
-    <div class="rs-scroll"><svg class="rs-svg sb-svg" viewBox="0 0 1360 380" role="img" aria-label="基金项目、人员、机构之间的关联关系，全库与人工智能领域">
+    <div class="rs-scroll"><svg class="rs-svg sb-svg" viewBox="0 52 1360 280" role="img" aria-label="基金项目、人员、机构之间的关联关系，全库与人工智能领域">
       <defs><linearGradient v-for="l in links" :key="'g'+l.id" :id="'sbg'+l.id" gradientUnits="userSpaceOnUse" :x1="l.x0" :x2="l.x1" y1="0" y2="0"><stop offset="0" :stop-color="l.ca" stop-opacity=".6"/><stop offset="1" :stop-color="l.cb" stop-opacity=".85"/></linearGradient></defs>
       <g v-for="l in links" :key="l.id" class="rs-hit" :opacity="active&&active!==l.id?.4:1" @mouseenter="linkTip($event,l)" @mousemove="move" @mouseleave="off">
         <rect :x="Math.min(l.x0,l.x1)" :y="Y-26" :width="Math.abs(l.x1-l.x0)" height="52" fill="transparent"/>

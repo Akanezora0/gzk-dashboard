@@ -61,7 +61,7 @@
 .ind-dr-h{display:flex;justify-content:space-between;gap:16px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #f0eae7}
 .ind-dr-h span{font-size:12px;font-weight:700;color:#a21535;letter-spacing:1px}
 .ind-dr-h h4{margin:4px 0 0;font-size:20px;line-height:1.45;color:#232930}
-.ind-dr-h button{flex:none;width:32px;height:32px;border:1px solid #e3d6d9;border-radius:50%;background:#fff;font-size:18px;line-height:1;cursor:pointer}
+.ind-dr-h button{display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;width:32px;height:32px;border:1px solid #e3d6d9;border-radius:50%;background:#fff;font-size:18px;line-height:1;cursor:pointer}
 .ind-dr-tabs{display:flex;gap:4px;margin-bottom:16px;padding:4px;border:1px solid #ece5e1;border-radius:4px;background:#fcfaf9;flex-wrap:wrap}
 .ind-dr-tabs button{flex:1;padding:7px 8px;border:0;border-radius:3px;background:none;font:inherit;font-size:13.5px;font-weight:600;color:#6a6468;cursor:pointer;white-space:nowrap}
 .ind-dr-tabs button small{font-size:11.5px;color:#a8a0a3;font-weight:500}

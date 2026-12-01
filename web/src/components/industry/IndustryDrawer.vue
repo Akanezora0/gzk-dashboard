@@ -1,4 +1,5 @@
 <script setup>
+import IndustryControlIcon from './IndustryControlIcon.vue'
 /* 领域数据 · 企业／产品／经济共用详情抽屉：企业档案（概况、产品、专利、经济指标）与产品详情 */
 import {ref,computed,watch} from 'vue'
 import {useSurface} from '../../helpers/useSurface'
@@ -28,7 +29,7 @@ const owners=computed(()=>product.value&&P.value?product.value.owners.map((id,i)
 </script>
 <template>
  <Teleport to="body"><div v-if="open" class="ind-overlay" @click.self="emit('close')"><aside ref="surface" class="ind-drawer" role="dialog" aria-modal="true" :aria-label="company?.name||product?.name||'详情'">
-  <header class="ind-dr-h"><div><span>{{open.kind==='company'?'企业档案':'产品与模型'}}</span><h4>{{company?.name||product?.name||'正在读取…'}}</h4></div><button aria-label="关闭" @click="emit('close')">×</button></header>
+  <header class="ind-dr-h"><div><span>{{open.kind==='company'?'企业档案':'产品与模型'}}</span><h4>{{company?.name||product?.name||'正在读取…'}}</h4></div><button aria-label="关闭" @click="emit('close')"><IndustryControlIcon name="close"/></button></header>
   <template v-if="company">
    <nav class="ind-dr-tabs" role="tablist"><button v-for="[id,l] in tabs" :key="id" role="tab" :aria-selected="tab===id" :class="{active:tab===id}" @click="tab=id">{{l}}<small v-if="id==='products'&&company.cov.products"> {{fmt(company.cov.products)}}</small><small v-if="id==='patents'&&company.cov.patents"> {{fmt(company.cov.patents)}}</small></button></nav>
    <template v-if="tab==='profile'">

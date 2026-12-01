@@ -19,10 +19,11 @@ const error=ref('')
 useAtlas().ready?.catch(e=>error.value=e.message)
 
 /* 名称与精选主体 */
-const featuredIds=computed(()=>new Set((atlas.value?.featured||[]).flatMap(f=>f.products)))
+const analysisFeatured=computed(()=>atlas.value?.analysisFeatured||atlas.value?.featured||[])
+const featuredIds=computed(()=>new Set(analysisFeatured.value.flatMap(f=>f.products)))
 const featuredOrder=computed(()=>(atlas.value?.featured||[]).map(f=>f.companyId))
-const featuredRank=computed(()=>new Map(featuredOrder.value.map((id,i)=>[id,i])))
-const featuredProducts=computed(()=>Object.fromEntries((atlas.value?.featured||[]).map(f=>[f.companyId,f.products])))
+const featuredRank=computed(()=>new Map(analysisFeatured.value.map((f,i)=>[f.companyId,i])))
+const featuredProducts=computed(()=>Object.fromEntries(analysisFeatured.value.map(f=>[f.companyId,f.products])))
 const shortName=id=>atlas.value?.featured.find(f=>f.companyId===id)?.shortName||index.value?.companies.get(id)?.short||index.value?.companies.get(id)?.name||atlas.value?.companies?.[id]?.name||evolution.value?.names?.[id]||id
 const companyIndex=id=>index.value?.companies.get(id)
 

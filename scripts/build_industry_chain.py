@@ -31,7 +31,7 @@ CATEGORY_DESC = {
 ECON_KEEP = ['id', 'metricId', 'metric', 'name', 'standardName', 'value', 'displayValue', 'textValue', 'unit', 'currency', 'comparator',
              'originalValue', 'originalUnit', 'originalCurrency', 'year', 'period', 'scope', 'scopeClass', 'reportingScope',
              'reportingEntity', 'entityRelation', 'category', 'categoryId', 'isRevenue', 'displayEligible', 'eligibleForHeadline',
-             'valueType', 'observationKey', 'sourceTitle', 'sourceUrl', 'sourceLocator', 'sourceDate', 'sourceId', 'sources', 'metricLabel']
+             'valueType', 'observationKey', 'sourceTitle', 'sourceUrl', 'sourceLocator', 'sourceDate', 'sourceId', 'sources', 'metricLabel', 'metric_label', 'scopeOriginal']
 PATENT_KEEP = ['patentKey', 'title', 'applicationNumber', 'publicationNumber', 'applicationDate', 'publicationDate', 'applicants',
                'companyId', 'matchType', 'matchTypeName', 'abstract', 'technologyIds']
 
@@ -98,6 +98,8 @@ def main():
         else: boot['economicDisplay']['companies'].update(records)
     companies = {c['id']: c for c in boot['companies']['companies']}
     products = {p['id']: p for p in boot['graph']['products']}
+    # 分析页沿用启动数据中的收入序列；企业详情分片另含历史收入。
+    analysis_revenues = {cid: c.get('revenueSeries') or [] for cid, c in companies.items()}
     # 产品详情分片补充功能说明与来源
     for key, path in manifest['chunks'].items():
         pack = fs[path]
@@ -128,6 +130,7 @@ def main():
                    'technologies': len(techs)},
         'categories': [{'name': c['name'], 'count': c['count'], 'description': CATEGORY_DESC.get(c['name'], '')} for c in summary['technologyCategories']],
         'technologies': [pick(t, ['id', 'name', 'level1', 'level2', 'definition', 'patents', 'products', 'companies']) for t in techs],
+        'analysisFeatured': [{'companyId': f['companyId'], 'products': [p['id'] if isinstance(p, dict) else p for p in f.get('products', [])]} for f in featured_rows],
         'featured': [{'companyId': f['companyId'], 'shortName': f.get('shortName'), 'description': f.get('description'),
                       'products': [p['id'] if isinstance(p, dict) else p for p in f.get('products', [])], 'sources': f.get('sources', [])} for f in featured],
         'companies': {cid: {**pick(companies[cid], ['id', 'name', 'category', 'entityScope', 'businessSummary', 'productIds', 'technologyIds', 'revenueSeries']),
@@ -190,7 +193,7 @@ def main():
     analysis = {
         # 产品：[编号, 名称, 提供主体序号, 技术点编号（去掉 T 前缀）, 简介分片]
         'products': [[p['id'], p['name'], [comp_index[c] for c in p.get('companyIds', []) if c in comp_index],
-                      [int(t[1:]) for t in p.get('technologyIds', []) if re.fullmatch(r'T\d+', t)], int(chunk_of[p['id']])] for p in ordered],
+                      [int(t[1:]) for t in p.get('technologyIds', []) if re.fullmatch(r'T\d+', t)], int(chunk_of[p['id']])] for p in products.values()],
         'companyIds': comp_ids,
         'companies': [{k: v for k, v in comp_rows[cid].items() if k != 'products'} for cid in comp_ids],
         'industries': {pid: a.get('industries', []) for pid, a in applications.items()},
@@ -209,8 +212,9 @@ def main():
     for cid in comp_rows:
         annual = [pick(r, ECON_KEEP) for r in (value.get(cid) or {}).get('annual', [])]
         published = [pick(r, ECON_KEEP) for r in econ_display.get(cid, {}).get('indicators', [])]
-        rev = companies[cid].get('revenueSeries') or []
-        if not (annual or published or rev): continue
+        rev = analysis_revenues.get(cid, [])
+        procurement = (value.get(cid) or {}).get('procurement') or {}
+        if not (annual or published or rev or procurement): continue
         for r in annual:
             if r.get('sourceId') in sources and not r.get('sourceUrl'):
                 s = sources[r['sourceId']]
@@ -218,7 +222,7 @@ def main():
                 r['sourceUrl'] = s.get('url') or s.get('sourceUrl')
                 r['sourceLocator'] = r.get('sourceLocator') or s.get('location') or s.get('sourceLocator')
         by_part[cid[-2:]][cid] = {'annual': annual, 'indicators': published, 'revenueSeries': rev,
-                                  'preferred': econ_display.get(cid, {}).get('preferredIndicatorId')}
+                                  'preferred': econ_display.get(cid, {}).get('preferredIndicatorId'), 'procurement': procurement}
     for k, rows in by_part.items():
         sizes[f'value/{k}.json'] = write(out, f'value/{k}.json', rows)
 

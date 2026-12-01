@@ -1,4 +1,5 @@
 <script setup>
+import IndustryControlIcon from '../industry/IndustryControlIcon.vue'
 /* 产业链分析 · 详情抽屉：技术大类、技术点、专利、经济指标、基金编号、产品版本及名录外主体（企业、产品沿用领域数据的抽屉） */
 import {ref,computed,watch} from 'vue'
 import {useSurface} from '../../helpers/useSurface'
@@ -29,14 +30,25 @@ const evoSource=id=>props.evolution?.sources?.[id]
 const funding=computed(()=>o.value.kind==='funding'?arr(props.atlas?.funding).filter(f=>!o.value.id||f.companyId===o.value.id):[])
 const row=computed(()=>o.value.kind==='metric'?o.value.row:null)
 const relation=r=>({related_entity:'关联企业',segment:'业务分部',product:'产品口径',group:'集团口径'}[r]||'')
-const title=computed(()=>{const k=o.value.kind;return k==='category'?cat.value?.name:k==='tech'?tech.value?.name:k==='version'?version.value?.label:k==='metric'?metricTitle(row.value):k==='patent'?o.value.patent?.title:k==='funding'?(o.value.id?props.shortName(o.value.id)+' · 基金编号':'国家自然科学基金'):company.value?.name})
-const kindName={category:'技术大类',tech:'技术点',version:'产品版本',metric:'经济指标',metrics:'经济指标',patent:'专利',patents:'相关专利',funding:'科学基金',company:'企业与机构'}
+const title=computed(()=>{const k=o.value.kind;return k==='procurement'?'企业招投标关联':k==='category'?cat.value?.name:k==='tech'?tech.value?.name:k==='version'?version.value?.label:k==='metric'?metricTitle(row.value):k==='patent'?o.value.patent?.title:k==='funding'?(o.value.id?props.shortName(o.value.id)+' · 基金编号':'国家自然科学基金'):company.value?.name})
+const kindName={procurement:'招投标记录',category:'技术大类',tech:'技术点',version:'产品版本',metric:'经济指标',metrics:'经济指标',patent:'专利',patents:'相关专利',funding:'科学基金',company:'企业与机构'}
 const matchName=m=>({direct:'直接对应',semantic:'语义对应',nearest:'近似归类'}[m]||'技术关联')
 const patentOpen=ref(null)
 </script>
 <template>
  <Teleport to="body"><div v-if="open" class="ind-overlay" @click.self="emit('close')"><aside ref="surface" class="ind-drawer ic-drawer" role="dialog" aria-modal="true" :aria-label="title||'详情'">
-  <header class="ind-dr-h"><div><span>{{kindName[o.kind]}}</span><h4>{{title||'正在读取…'}}</h4></div><button aria-label="关闭" @click="emit('close')">×</button></header>
+  <header class="ind-dr-h"><div><span>{{kindName[o.kind]}}</span><h4>{{title||'正在读取…'}}</h4></div><button aria-label="关闭" @click="emit('close')"><IndustryControlIcon name="close"/></button></header>
+
+  <template v-if="o.kind==='procurement'">
+   <section v-for="pack in o.packs" :key="pack.company.id" class="ic-procurement-pack">
+    <h5>{{pack.company.name}}</h5><p>{{fmtN(pack.notices)}} 条关联公告</p>
+    <article v-for="(sample,i) in arr(pack.samples)" :key="i" class="ic-procurement-item">
+     <b>{{sample.title||sample.projectName||'招投标公告'}}</b>
+     <p>{{sample.date||sample.publishedDate||sample.published_date||sample.period||''}}<template v-if="arr(sample.roles).length"> · {{sample.roles.map(role=>({buyer:'采购方',supplier_reported:'供应商',agency:'代理机构'}[role]||role)).join(' / ')}}</template></p>
+     <a v-if="safeUrl(sample.sourceUrl||sample.source_url||sample.url)" :href="safeUrl(sample.sourceUrl||sample.source_url||sample.url)" target="_blank" rel="noopener noreferrer">查看公告 ↗</a>
+    </article>
+   </section>
+  </template>
 
   <template v-if="cat">
    <p class="ind-dr-p">{{cat.description}}</p>
